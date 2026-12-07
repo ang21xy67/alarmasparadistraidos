@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mis Recordatorios</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        .container { max-width: 650px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .logout-btn { background-color: #dc3545; color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-size: 14px; }
+        label { display: block; margin-top: 12px; font-weight: bold; }
+        input { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; margin-top: 16px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #218838; }
+        .activity-item { border-bottom: 1px solid #eee; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; }
+        .activity-item:last-child { border-bottom: none; }
+        .cancel-btn { width: auto; margin-top: 0; padding: 6px 12px; font-size: 13px; background-color: #dc3545; }
+        .cancel-btn:hover { background-color: #b02a37; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <h2>Hola, {{ nombre }}</h2>
+            <a class="logout-btn" href="/cerrar_sesion">Salir</a>
+        </div>
+        <p>Notificaciones por correo a: <strong>{{ correo }}</strong></p>
+
+        <form method="POST">
+            <label for="actividad">Nueva Actividad:</label>
+            <input type="text" id="actividad" name="actividad" required placeholder="Ej. Entregar proyecto de software">
+
+            <label for="fecha_hora">Fecha y Hora del recordatorio:</label>
+            <input type="datetime-local" id="fecha_hora" name="fecha_hora" required>
+
+            <button type="submit">Programar Recordatorio</button>
+        </form>
+
+        <h3 style="margin-top: 25px;">Actividades Programadas</h3>
+        {% if actividades %}
+            {% for item in actividades %}
+                <div class="activity-item">
+                    <div>
+                        <strong>{{ item.titulo }}</strong><br>
+                        <small>Programado: {{ item.fecha_legible }}</small><br>
+                        <small class="countdown" data-fecha="{{ item.fecha_hora }}">Calculando tiempo restante...</small>
+                    </div>
+                    <form method="POST" action="{{ url_for('cancelar_actividad', actividad_id=item.id) }}" style="margin: 0;">
+                        <button type="submit" class="cancel-btn">Cancelar</button>
+                    </form>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No tienes actividades programadas aún.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        function actualizarCuentasRegresivas() {
+            const elementos = document.querySelectorAll('.countdown');
+            const ahora = new Date();
+
+            elementos.forEach(el => {
+                const fechaStr = el.getAttribute('data-fecha');
+                if (!fechaStr) return;
+
+                const objetivo = new Date(fechaStr);
+                const diffMs = objetivo - ahora;
+
+                if (diffMs <= 0) {
+                    el.textContent = 'Tiempo cumplido';
+                    return;
+                }
+
+                const totalSegundos = Math.floor(diffMs / 1000);
+                const dias = Math.floor(totalSegundos / 86400);
+                const horas = Math.floor((totalSegundos % 86400) / 3600);
+                const minutos = Math.floor((totalSegundos % 3600) / 60);
+                const segundos = totalSegundos % 60;
+
+                const partes = [];
+                if (dias > 0) partes.push(`${dias}d`);
+                partes.push(`${String(horas).padStart(2, '0')}h`);
+                partes.push(`${String(minutos).padStart(2, '0')}m`);
+                partes.push(`${String(segundos).padStart(2, '0')}s`);
+
+                el.textContent = `Faltan: ${partes.join(' ')}`;
+            });
+        }
+
+        actualizarCuentasRegresivas();
+        setInterval(actualizarCuentasRegresivas, 1000);
+    </script>
+</body>
+</html>
